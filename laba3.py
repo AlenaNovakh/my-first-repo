@@ -1,10 +1,8 @@
+# Я тут разошлась и решила покреативить, просто в родном городе остался мой корги по кличке Батон :)  Тем более на защиты лаб я уже не успеваю из-за переносов, пусть хоть проверка на ИИ вам будет повеселее
 from abc import ABC, abstractmethod
 
-
-# ==========================================
 # 1. SINGLETON (Одиночка)
 # Управление единым трекером здоровья собаки
-# ==========================================
 class DogHealthTracker:
     _instance = None
 
@@ -13,6 +11,7 @@ class DogHealthTracker:
             cls._instance = super().__new__(cls)
             cls._instance.energy_points = 1000
             cls._instance.is_happy = True
+
         return cls._instance
 
     def spend_energy(self, amount: int):
@@ -23,10 +22,8 @@ class DogHealthTracker:
         return f"Энергия: {self.energy_points} ккал, Настроение отличное: {self.is_happy}"
 
 
-# ==========================================
 # 2. FACTORY METHOD (Фабричный метод)
 # Создание разных видов лакомств для собаки
-# ==========================================
 class DogTreat(ABC):
     calories = 0
 
@@ -76,10 +73,13 @@ class BoneDispenser(TreatDispenser):
         return BoneTreat()
 
 
-# ==========================================
+class VeggieDispenser(TreatDispenser):
+    def create_treat(self) -> DogTreat:
+        return VeggieTreat()
+
+
 # 3. ABSTRACT FACTORY (Абстрактная фабрика)
 # Создание комплектов амуниции для разных пород собак
-# ==========================================
 class Collar(ABC):
     @abstractmethod
     def put_on(self):
@@ -138,10 +138,8 @@ class LargeDogGearFactory(DogGearFactory):
         return LargeDogLeash()
 
 
-# ==========================================
 # 4. BUILDER (Строитель)
 # Поэтапная сборка пакета услуг по уходу за собакой (Груминг)
-# ==========================================
 class GroomingPackage:
     def __init__(self):
         self.package_name = ""
@@ -159,26 +157,30 @@ class GroomingBuilder(ABC):
     def __init__(self):
         self.package = GroomingPackage()
 
+    @abstractmethod
     def build_bath(self):
         pass
 
+    @abstractmethod
     def build_haircut(self):
         pass
 
+    @abstractmethod
     def build_nails(self):
         pass
 
+    @abstractmethod
     def build_perfume(self):
         pass
 
     def get_result(self) -> GroomingPackage:
         return self.package
 
+    def reset(self):
+        self.package = GroomingPackage()
+
 
 class BasicGroomingBuilder(GroomingBuilder):
-    has_nails = True
-    has_perfume = False
-
     def build_bath(self):
         self.package.package_name = "Базовый уход"
         self.package.add_service("Купание с гипоаллергенным шампунем")
@@ -190,13 +192,10 @@ class BasicGroomingBuilder(GroomingBuilder):
         self.package.add_service("Стрижка когтей")
 
     def build_perfume(self):
-        pass  # В базовый пакет парфюм не входит
+        pass
 
 
 class LuxuryGroomingBuilder(GroomingBuilder):
-    has_nails = True
-    has_perfume = True
-
     def build_bath(self):
         self.package.package_name = "Люкс-уход"
         self.package.add_service("Купание с массажем и кондиционером")
@@ -212,17 +211,94 @@ class LuxuryGroomingBuilder(GroomingBuilder):
 
 
 class GroomerDirector:
-    """Директор, который знает правильный порядок оказания услуг грумера"""
-
     def __init__(self, builder: GroomingBuilder):
         self.builder = builder
 
     def assemble_package(self):
+        self.builder.reset()
         self.builder.build_bath()
         self.builder.build_haircut()
+        self.builder.build_nails()
+        self.builder.build_perfume()
 
-        # Безопасная проверка атрибутов конструктора без хардкода
-        if getattr(self.builder, 'has_nails', False):
-            self.builder.build_nails()
-        if getattr(self.builder, 'has_perfume', False):
-            self.builder.build_perfume()
+
+
+# ПРОВЕРКА РАБОТЫ ВСЕХ ПАТТЕРНОВ
+
+if __name__ == "__main__":
+
+    #SINGLETON
+
+    print("\nSINGLETON")
+
+    tracker1 = DogHealthTracker()
+    tracker2 = DogHealthTracker()
+
+    print("Трекер 1:", tracker1.get_status())
+    print("Трекер 2:", tracker2.get_status())
+    print("Один ли это объект:", tracker1 is tracker2)
+
+    tracker1.spend_energy(150)
+
+    print("Состояние через трекер 2:", tracker2.get_status())
+
+
+    #FACTORY METHOD
+
+    print("\nFACTORY METHOD")
+
+    meat_dispenser = MeatDispenser()
+    bone_dispenser = BoneDispenser()
+    veggie_dispenser = VeggieDispenser()
+
+    meat_dispenser.dispense_treat()
+    bone_dispenser.dispense_treat()
+    veggie_dispenser.dispense_treat()
+
+
+    #ABSTRACT FACTORY
+
+    print("\nABSTRACT FACTORY")
+
+    small_factory = SmallDogGearFactory()
+
+    small_collar = small_factory.create_collar()
+    small_leash = small_factory.create_leash()
+
+    print("\nКомплект для маленькой собаки:")
+    small_collar.put_on()
+    small_leash.attach()
+
+    large_factory = LargeDogGearFactory()
+
+    large_collar = large_factory.create_collar()
+    large_leash = large_factory.create_leash()
+
+    print("\nКомплект для крупной собаки:")
+    large_collar.put_on()
+    large_leash.attach()
+
+
+    #BUILDER
+
+    print("\nBUILDER")
+
+    basic_builder = BasicGroomingBuilder()
+    director = GroomerDirector(basic_builder)
+
+    director.assemble_package()
+
+    basic_package = basic_builder.get_result()
+
+    print("\nБазовый пакет:")
+    print(basic_package)
+
+    luxury_builder = LuxuryGroomingBuilder()
+    director = GroomerDirector(luxury_builder)
+
+    director.assemble_package()
+
+    luxury_package = luxury_builder.get_result()
+
+    print("\nЛюкс-пакет:")
+    print(luxury_package)
